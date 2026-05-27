@@ -1,0 +1,1324 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ตารางบำรุงรักษาเครื่องมือและอุปกรณ์ประจำวัน</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- SheetJS for Excel Import/Export -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Sarabun', 'Inter', sans-serif;
+            background-color: #f1f5f9;
+            user-select: none; /* ป้องกันการคลุมดำระหว่างลากติ๊กข้อมูล */
+        }
+        /* Custom scrollbars */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        
+        /* Interactive spreadsheet inputs */
+        .matrix-cell-check {
+            transition: all 0.2s;
+        }
+        .matrix-cell-check:hover {
+            background-color: #dbeafe !important;
+        }
+        
+        /* A4 sheet styling */
+        .a4-sheet {
+            background: white;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+        }
+
+        /* Checkbox larger size for easier drag */
+        .large-cb {
+            width: 1.1rem;
+            height: 1.1rem;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body class="text-slate-800 flex flex-col min-h-screen">
+
+    <!-- Top Navigation Header -->
+    <header class="bg-gradient-to-r from-blue-950 via-blue-800 to-indigo-950 text-white shadow-md px-6 py-4 sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3.5">
+                <div class="bg-white/10 p-2.5 rounded-xl backdrop-blur-sm border border-white/20">
+                    <i class="fa-solid fa-screwdriver-wrench text-2xl text-blue-300"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl sm:text-2xl font-bold tracking-wide">ตารางบำรุงรักษาเครื่องมือและอุปกรณ์ประจำวัน</h1>
+                    <div class="flex items-center gap-2 mt-1">
+                        <span class="bg-blue-600 text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full">Daily QC (ทุกวัน)</span>
+                        <p class="text-xs text-blue-200">ระบบบันทึกแบบรวมหน้าเดียว (ลงข้อมูลเสมือนกระดาษ A4) บันทึกแบบลากสไลด์เพื่อติ๊กได้</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="flex items-center gap-3">
+                <button onclick="saveAllMatrixData()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-5 py-2.5 rounded-xl font-bold shadow-md transition-all flex items-center gap-2 text-sm transform active:scale-95">
+                    <i class="fa-solid fa-floppy-disk"></i>
+                    <span>บันทึกข้อมูลทั้งหมด</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Workspace Container -->
+    <div class="max-w-[1600px] mx-auto w-full px-4 sm:px-6 py-6 flex-1 flex flex-col lg:flex-row gap-6">
+        
+        <!-- Left Control Sidebar -->
+        <aside class="w-full lg:w-80 flex-shrink-0 flex flex-col gap-5">
+            
+            <!-- Category Navigation (Menu 1, 2, 3 Selection) -->
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+                <h2 class="text-xs font-bold text-blue-900 uppercase tracking-wider mb-3 flex items-center gap-2">
+                    <i class="fa-solid fa-folder-open text-blue-600"></i>
+                    <span>เมนูบันทึกข้อมูลหลัก</span>
+                </h2>
+                <div class="space-y-2">
+                    <!-- Menu 1 -->
+                    <button onclick="switchMainMenu('menu1')" id="btn-menu1" class="w-full text-left p-3 rounded-xl border-2 border-blue-600 bg-blue-50 text-blue-900 font-bold transition-all text-xs">
+                        <div class="flex items-center gap-2">
+                            <i class="fa-solid fa-x-ray text-sm"></i>
+                            <span>1. บำรุงรักษาเครื่องเอกซเรย์ประจำตึก</span>
+                        </div>
+                    </button>
+
+                    <!-- Menu 2 -->
+                    <button onclick="switchMainMenu('menu2')" id="btn-menu2" class="w-full text-left p-3 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold transition-all text-xs">
+                        <div class="flex items-center gap-2">
+                            <i class="fa-solid fa-bell text-sm text-amber-500"></i>
+                            <span>2. เช็คสภาพกริ่งฉุกเฉินห้องเปลี่ยนเสื้อผ้า</span>
+                        </div>
+                    </button>
+
+                    <!-- Menu 3 -->
+                    <button onclick="switchMainMenu('menu3')" id="btn-menu3" class="w-full text-left p-3 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold transition-all text-xs">
+                        <div class="flex items-center gap-2">
+                            <i class="fa-solid fa-truck-medical text-sm text-indigo-500"></i>
+                            <span>3. บำรุงรักษาเครื่อง XRAY Portable</span>
+                        </div>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Sub Machine Selection (Dynamic based on Menu 1 or 3) -->
+            <div id="subMachineCard" class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+                <h2 class="text-xs font-bold text-blue-900 uppercase tracking-wider mb-3 flex items-center gap-2">
+                    <i class="fa-solid fa-laptop-medical text-blue-600"></i>
+                    <span>เลือกอุปกรณ์ / เครื่องมือ</span>
+                </h2>
+                <div id="subMachineOptions" class="space-y-2">
+                    <!-- Will change dynamically -->
+                </div>
+            </div>
+
+            <!-- Filters Area -->
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+                <h2 class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-4 flex items-center gap-2">
+                    <i class="fa-solid fa-sliders text-blue-600"></i>
+                    <span>ตัวกรองการแสดงผล</span>
+                </h2>
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-1.5">เลือกเดือน/ปี พ.ศ.</label>
+                        <select id="filterMonth" onchange="changeMonthView()" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium">
+                            <!-- Populated dynamically -->
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-1.5">ค้นหาหรือไฮไลต์ผู้บันทึก</label>
+                        <div class="relative">
+                            <input type="text" id="filterRecorder" oninput="highlightRecorderName()" placeholder="พิมพ์ชื่อผู้บันทึก..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 text-xs">
+                            <i class="fa-solid fa-search absolute left-3 top-2.5 text-slate-400"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Calendar Status Widget -->
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+                <h2 class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-3 flex items-center gap-2">
+                    <i class="fa-solid fa-calendar text-indigo-600"></i>
+                    <span>สถานะรายวัน (ปฏิทินย่อ)</span>
+                </h2>
+                <p class="text-[10px] text-slate-400 mb-3">* สีเทา = ยังไม่เช็ค, สีน้ำเงิน = บันทึกแล้ว</p>
+                <div class="grid grid-cols-7 gap-1 text-center text-[9px] font-bold text-slate-500 mb-1">
+                    <div>อา.</div><div>จ.</div><div>อ.</div><div>พ.</div><div>พฤ.</div><div>ศ.</div><div>ส.</div>
+                </div>
+                <div class="grid grid-cols-7 gap-1" id="calendarMiniGrid">
+                    <!-- Populated dynamically -->
+                </div>
+            </div>
+
+            <!-- Import/Export Matrix Management -->
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-blue-200">
+                <h2 class="text-xs font-bold text-blue-900 uppercase tracking-wider mb-3.5 flex items-center gap-2">
+                    <i class="fa-solid fa-file-excel text-emerald-600"></i>
+                    <span>นำเข้า/ส่งออก Excel (Matrix)</span>
+                </h2>
+                
+                <div class="space-y-3">
+                    <button onclick="exportToExcelMatrix()" class="w-full bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 font-semibold py-2.5 px-4 rounded-xl text-[11px] transition-all flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-cloud-arrow-down"></i>
+                        <span>ดาวน์โหลดไฟล์ Excel (.xlsx)</span>
+                    </button>
+                    
+                    <div class="relative py-1">
+                        <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-slate-200"></div></div>
+                        <div class="relative flex justify-center"><span class="bg-white px-2.5 text-[9px] text-slate-400 uppercase">อัปโหลดไฟล์จริง</span></div>
+                    </div>
+
+                    <div class="border-2 border-dashed border-blue-300 hover:border-blue-500 bg-blue-50/20 rounded-xl p-3 text-center cursor-pointer relative transition-all">
+                        <input type="file" id="fileImport" accept=".csv, .xlsx" onchange="handleFileImport(event)" class="absolute inset-0 opacity-0 cursor-pointer w-full h-full" />
+                        <div class="flex flex-col items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-file-excel text-xl text-blue-500"></i>
+                            <span class="text-[10px] font-bold text-slate-700">ลากวางไฟล์ที่นี่</span>
+                            <span class="text-[8px] text-slate-400">รองรับไฟล์ Excel ของแต่ละหมวดรายเดือน</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </aside>
+
+        <!-- Right Working Area: Interactive Matrix (A4 Document Look) -->
+        <main class="flex-1 flex flex-col gap-6 overflow-hidden">
+            
+            <!-- Statistics Panel -->
+            <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex items-center gap-4">
+                    <div class="w-11 h-11 bg-blue-50 text-blue-700 rounded-lg flex items-center justify-center flex-shrink-0">
+                        <i class="fa-solid fa-check-double text-lg"></i>
+                    </div>
+                    <div>
+                        <p class="text-[10px] font-bold text-slate-400 uppercase">วันที่เช็คแล้ว</p>
+                        <h4 class="text-xl font-bold text-slate-800" id="statChecked">0 / 30 วัน</h4>
+                    </div>
+                </div>
+
+                <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex items-center gap-4">
+                    <div class="w-11 h-11 bg-rose-50 text-rose-600 rounded-lg flex items-center justify-center flex-shrink-0">
+                        <i class="fa-solid fa-triangle-exclamation text-lg"></i>
+                    </div>
+                    <div>
+                        <p class="text-[10px] font-bold text-slate-400 uppercase">วันที่ยังไม่ได้เช็ค</p>
+                        <h4 class="text-xl font-bold text-rose-600" id="statMissed">0 วัน</h4>
+                    </div>
+                </div>
+
+                <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-xs flex items-center gap-3">
+                    <div class="w-14 h-14 flex-shrink-0 relative">
+                        <canvas id="completionChart"></canvas>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <p class="text-[11px] font-bold text-slate-500 mb-1">ภาพรวมของเดือนนี้</p>
+                        <div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+                            <div id="progressBar" class="bg-gradient-to-r from-blue-600 to-indigo-600 h-2 rounded-full transition-all duration-700" style="width: 0%"></div>
+                        </div>
+                        <p class="text-[10px] font-semibold text-slate-400 text-right" id="progressText">0%</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- A4 interactive spreadsheet panel -->
+            <section class="a4-sheet p-6 shadow-md overflow-x-auto relative">
+                
+                <!-- Inside A4 Document Header -->
+                <div class="text-center mb-6 border-b border-slate-200 pb-5">
+                    <h2 class="text-lg font-bold text-slate-800" id="a4HeaderTitle">ตารางบำรุงรักษาเครื่องมือและอุปกรณ์ประจำวัน</h2>
+                    <h3 class="text-sm font-semibold text-blue-800 mt-1" id="a4MachineSubtitle">
+                        เครื่องเอกซเรย์ทั่วไปยี่ห้อ Shimadzu รุ่น UD 150L - 40E ( 630 mA 150 Kv )
+                    </h3>
+                    <p class="text-xs text-slate-500 mt-2 font-medium" id="a4PeriodSubtitle">
+                        ประจำเดือน... พ.ศ. ...
+                    </p>
+                </div>
+
+                <!-- Drag-to-Check Quick Instruction Alert -->
+                <div class="mb-4 bg-blue-50 border border-blue-200 text-blue-800 p-2.5 rounded-lg text-xs flex items-center gap-2">
+                    <i class="fa-solid fa-mouse-pointer animate-bounce text-sm"></i>
+                    <span><strong>ฟีเจอร์เด่น:</strong> คุณสามารถ <strong>คลิกซ้ายแล้วลากยาวผ่านหลายช่อง</strong> เพื่อติ๊กถูกรวดเร็วเสมือนการขีดเขียนลงกระดาษจริงได้ทันที!</span>
+                </div>
+
+                <!-- Matrix Checklist Table Grid -->
+                <div class="overflow-x-auto select-none" id="matrixTableContainer">
+                    <table class="w-full border-collapse border border-slate-300 text-xs text-center" id="matrixTable">
+                        <thead>
+                            <tr class="bg-slate-100 text-slate-700 font-bold">
+                                <th class="border border-slate-300 p-2 text-left min-w-[280px]" rowspan="2">รายการบำรุงรักษา / ตรวจสอบ</th>
+                                <th class="border border-slate-300 p-1 text-center bg-blue-50 text-blue-900" id="daysHeaderColspan">วันที่</th>
+                            </tr>
+                            <tr class="bg-slate-50 text-slate-600 font-bold text-[10px]" id="daysNumRow">
+                                <!-- Days 1-31 will be dynamically rendered here -->
+                            </tr>
+                        </thead>
+                        <tbody id="matrixTableBody">
+                            <!-- Rows are rendered dynamically by JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Footer Quick Save Action inside Sheet -->
+                <div class="mt-6 flex flex-col sm:flex-row justify-between items-center bg-slate-50 p-4 rounded-xl border border-slate-200 gap-4">
+                    <div class="text-xs text-slate-500 font-medium">
+                        <i class="fa-solid fa-info-circle text-blue-500"></i> ตารางนี้จะอัปเดตแบบเรียลไทม์ และระบบจะจดจำค่าไว้ตลอดการทำงานบน GAS
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="quickFillAllActiveMonth()" class="bg-blue-100 text-blue-800 hover:bg-blue-200 font-bold px-4 py-2 rounded-xl text-xs flex items-center gap-1.5 transition-all">
+                            <i class="fa-solid fa-check-double"></i> ติ๊กเลือกปกติทั้งหมด
+                        </button>
+                        <button onclick="saveAllMatrixData()" class="bg-blue-900 hover:bg-blue-800 text-white font-bold px-6 py-2 rounded-xl text-xs flex items-center gap-1.5 shadow-md transition-all">
+                            <i class="fa-solid fa-circle-check"></i> บันทึกข้อมูลทั้งหมด
+                        </button>
+                    </div>
+                </div>
+
+            </section>
+        </main>
+    </div>
+
+    <!-- Notification Toast -->
+    <div id="toast" class="fixed bottom-6 right-6 z-50 transform translate-y-12 opacity-0 pointer-events-none transition-all duration-300">
+        <div class="bg-slate-800 text-white px-5 py-3 rounded-xl shadow-xl flex items-center gap-3 border border-slate-700 text-xs sm:text-sm font-medium">
+            <i class="fa-solid fa-circle-check text-emerald-400 text-base"></i>
+            <span id="toastMsg"></span>
+        </div>
+    </div>
+
+    <footer class="bg-slate-900 text-slate-500 py-6 text-center border-t border-slate-800 text-xs mt-auto">
+        <p>© 2026 ตารางบำรุงรักษาเครื่องมือและอุปกรณ์ประจำวัน - แผนกรังสีวิทยา | โรงพยาบาลของท่าน</p>
+    </footer>
+
+    <!-- Main JavaScript Logic -->
+    <script>
+        // Data Structures Definitions for all three main menus
+        const menuStructures = {
+            menu1: {
+                title: "ตารางบำรุงรักษาเครื่องมือและอุปกรณ์ประจำวัน",
+                submachines: {
+                    old_bldg: "SHIMADZU รุ่น Mobile Art Evolution 32 kW ( 300 Kv )",
+                    new_bldg: "Shimadzu รุ่น UD 150L - 40E ( 630 mA 150 Kv )"
+                },
+                checklist: {
+                    before: [
+                        { id: "1.1", text: "1.1. ทำความสะอาดภายนอกของหลอดเอกซเรย์ เตียง bucky และ control" },
+                        { id: "1.2", text: "1.2. เช็คระบบล็อครางเลื่อนของเครื่อง" },
+                        { id: "1.3", text: "1.3. เช็คระบบล็อครางเลื่อนของหัวหลอด" },
+                        { id: "1.4", text: "1.4. เช็คระบบล็อครางเลื่อนของเตียง" },
+                        { id: "1.5", text: "1.5. ตรวจเช็ค Bucky stand และ bucky table" },
+                        { id: "1.6", text: "1.6. ตรวจเช็คคอลลิเมเตอร์" },
+                        { id: "1.7", text: "1.7. ตรวจเช็คปุ่มสวิทซ์ตั้งค่าต่างๆ" },
+                        { id: "1.8", text: "1.8. ตรวจเช็ค hand switch" },
+                        { id: "1.9", text: "1.9. ตรวจเช็คการรั่วซึมของน้ำมันไฟแรงสูงที่หัวหลอด" },
+                        { id: "1.10", text: "1.10. ตรวจเช็คระบบสายไฟต่างๆ" },
+                        { id: "1.11", text: "1.11. ตรวจเช็คชุดค่า Voltmeter,Ampmeter" }
+                    ],
+                    after: [
+                        { id: "2.1", text: "2.1. ปรับหัวหลอดให้อยู่แนวตั้งขั้วบวกอยู่ด้านบน" },
+                        { id: "2.2", text: "2.2. ปิด Switch เครื่อง และปิด Main Switch" }
+                    ]
+                },
+                recorders: ["checkerBefore", "checkerAfter"]
+            },
+            menu2: {
+                title: "ตรวจเช็คสภาพกริ่งฉุกเฉินห้องเปลี่ยนเสื้อผ้า 1 และ 2",
+                submachines: {
+                    emergency_bell: "ตรวจเช็คสภาพกริ่งฉุกเฉินห้องเปลี่ยนเสื้อผ้า 1 และ 2"
+                },
+                checklist: {
+                    before: [
+                        { id: "r1.1", text: "1. ตัวรับสัญญาณ (ห้องเปลี่ยนเสื้อผ้า 1)" },
+                        { id: "b1.1", text: "2. กริ่ง (ห้องเปลี่ยนเสื้อผ้า 1)" }
+                    ],
+                    after: [
+                        { id: "r2.1", text: "1. ตัวรับสัญญาณ (ห้องเปลี่ยนเสื้อผ้า 2)" },
+                        { id: "b2.1", text: "2. กริ่ง (ห้องเปลี่ยนเสื้อผ้า 2)" }
+                    ]
+                },
+                recorders: ["checkerBefore"] // บันทึกชื่อผู้ตรวจเช็ครวมประจำวัน
+            },
+            menu3: {
+                title: "ตารางบำรุงรักษาเครื่อง XRAY Portable ประจำวัน",
+                submachines: {
+                    portable_old: "เครื่อง XRAY Portable ตึกเก่า ( Shimadzu รุ่น Mobile Art Evolution 32 kW ( 300 Kv ))",
+                    portable_new: "เครื่อง XRAY Portable ตึกใหม่ DRGEM รุ่น TOPAZ - 32D"
+                },
+                checklist: {
+                    before: [
+                        { id: "p1", text: "1. ทำความสะอาดภายนอกเครื่อง Portable ด้วยผ้าบิดหมาด แล้วเช็ดด้วยผ้าแห้ง" },
+                        { id: "p2", text: "2. เช็คระบบสายไฟต่างๆ ไม่แตกหัก/ชำรุด" },
+                        { id: "p3", text: "3. ตรวจเช็คล้อและเบรค" },
+                        { id: "p4", text: "4. ตรวจสอบแขนที่ควบคุมการเคลื่อนไหว" },
+                        { id: "p5", text: "5. ตรวจเช็คคอลลิเมเตอร์" },
+                        { id: "p6", text: "6. ตรวจเช็ค hand switch" },
+                        { id: "p7", text: "7. ตรวจเช็คปุ่มสวิทซ์ตั้งค่าต่างๆ" },
+                        { id: "p8", text: "8. ตรวจเช็ค Motor ขับเคลื่อนการทำงาน" },
+                        { id: "p9", text: "9. ตรวจเช็คการรั่วซึมของน้ำมันไฟแรงสูงที่หัวหลอด" },
+                        { id: "p10", text: "10. ตรวจเช็คระดับแบตเตอรี่ของเครื่อง" }
+                    ],
+                    after: []
+                },
+                recorders: ["checkerBefore"]
+            }
+        };
+
+        const thaiMonths = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"];
+
+        // Global State
+        let dbRecords = {}; // Key format: {menu}_{machine}_{year-month} -> Array of 31 days data
+        let currentMenu = "menu1"; // menu1, menu2, menu3
+        let currentMachine = "new_bldg"; // Depends on chosen menu
+        let currentYearMonth = ""; // YYYY-MM
+        let chartInstance = null;
+        let isMouseDown = false;
+        let lastDraggedValue = null; // Track whether dragging to check or uncheck
+
+        window.onload = () => {
+            initDefaultYearMonth();
+            generateInitialMockData();
+            setupMonthFilterDropdown();
+            setupSubMachineSelector();
+            renderSheetMatrix();
+            setupDragSelectionEvents();
+        };
+
+        function initDefaultYearMonth() {
+            const today = new Date();
+            const y = today.getFullYear();
+            const m = String(today.getMonth() + 1).padStart(2, '0');
+            currentYearMonth = `${y}-${m}`;
+        }
+
+        function setupMonthFilterDropdown() {
+            const select = document.getElementById("filterMonth");
+            select.innerHTML = "";
+            const today = new Date();
+            for (let yr = 2025; yr <= 2026; yr++) {
+                for (let mIdx = 0; mIdx < 12; mIdx++) {
+                    const ym = `${yr}-${String(mIdx + 1).padStart(2, '0')}`;
+                    const text = `${thaiMonths[mIdx]} ${yr + 543}`;
+                    const opt = document.createElement("option");
+                    opt.value = ym;
+                    opt.textContent = text;
+                    if (ym === currentYearMonth) opt.selected = true;
+                    select.appendChild(opt);
+                }
+            }
+        }
+
+        // Generate dynamic sub-machines list based on the chosen Main Menu
+        function setupSubMachineSelector() {
+            const container = document.getElementById("subMachineOptions");
+            container.innerHTML = "";
+            const submachines = menuStructures[currentMenu].submachines;
+
+            // Hide or show Sub-machine selection card
+            const card = document.getElementById("subMachineCard");
+            if (currentMenu === "menu2") {
+                card.classList.add("hidden");
+                // Select default
+                currentMachine = "emergency_bell";
+                return;
+            } else {
+                card.classList.remove("hidden");
+            }
+
+            // Select default machine based on menu
+            if (currentMenu === "menu1") {
+                currentMachine = "new_bldg";
+            } else if (currentMenu === "menu3") {
+                currentMachine = "portable_new";
+            }
+
+            Object.keys(submachines).forEach(key => {
+                const label = document.createElement("label");
+                label.className = "block cursor-pointer";
+                const checkedStr = key === currentMachine ? "checked" : "";
+                
+                label.innerHTML = `
+                    <input type="radio" name="viewMachine" value="${key}" ${checkedStr} onchange="changeMachineView('${key}')" class="peer sr-only">
+                    <div class="p-3 rounded-xl border border-slate-200 peer-checked:border-blue-600 peer-checked:bg-blue-50 peer-checked:ring-1 peer-checked:ring-blue-600 transition-all">
+                        <p class="text-[11px] font-bold text-slate-800">${submachines[key]}</p>
+                    </div>
+                `;
+                container.appendChild(label);
+            });
+        }
+
+        function switchMainMenu(menuKey) {
+            currentMenu = menuKey;
+            
+            // Adjust active CSS state on sidebar buttons
+            ["menu1", "menu2", "menu3"].forEach(m => {
+                const btn = document.getElementById(`btn-${m}`);
+                if (m === menuKey) {
+                    btn.className = "w-full text-left p-3 rounded-xl border-2 border-blue-600 bg-blue-50 text-blue-900 font-bold transition-all text-xs";
+                } else {
+                    btn.className = "w-full text-left p-3 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold transition-all text-xs";
+                }
+            });
+
+            setupSubMachineSelector();
+            renderSheetMatrix();
+        }
+
+        function changeMachineView(macKey) {
+            currentMachine = macKey;
+            renderSheetMatrix();
+        }
+
+        function changeMonthView() {
+            currentYearMonth = document.getElementById("filterMonth").value;
+            renderSheetMatrix();
+        }
+
+        // Prepopulate starting simulated database entries
+        function generateInitialMockData() {
+            const yrMths = ["2026-05", "2026-06", "2025-10", "2025-11", "2025-12", "2026-01", "2026-02", "2026-03"];
+
+            Object.keys(menuStructures).forEach(menuKey => {
+                const menuObj = menuStructures[menuKey];
+                Object.keys(menuObj.submachines).forEach(mac => {
+                    yrMths.forEach(ym => {
+                        const dbKey = `${menuKey}_${mac}_${ym}`;
+                        const [year, month] = ym.split('-');
+                        const daysInMonth = new Date(year, month, 0).getDate();
+                        const monthDaysData = [];
+
+                        // Prepopulate each day index
+                        for (let d = 1; d <= 31; d++) {
+                            if (d <= daysInMonth) {
+                                const isRecorded = d % 4 !== 0; // Simulate some gaps
+                                const checks = {};
+
+                                const allItemIds = [
+                                    ...menuObj.checklist.before.map(i => i.id),
+                                    ...menuObj.checklist.after.map(i => i.id)
+                                ];
+
+                                allItemIds.forEach(id => {
+                                    checks[id] = isRecorded;
+                                });
+
+                                monthDaysData.push({
+                                    day: d,
+                                    checks: checks,
+                                    checkerBefore: isRecorded ? (d % 2 === 0 ? "วีณา" : "การัณย์ญู") : "",
+                                    checkerAfter: isRecorded ? (d % 2 === 0 ? "วารุณี" : "นงนภัส") : "",
+                                    remarks: d === 8 ? "ตรวจสอบสภาพเรียบร้อยดี" : "-"
+                                });
+                            } else {
+                                monthDaysData.push(null);
+                            }
+                        }
+                        dbRecords[dbKey] = monthDaysData;
+                    });
+                });
+            });
+        }
+
+        // Renders the main table matrix
+        function renderSheetMatrix() {
+            const [year, month] = currentYearMonth.split('-');
+            const daysInMonth = new Date(year, month, 0).getDate();
+            const dbKey = `${currentMenu}_${currentMachine}_${currentYearMonth}`;
+            const menuObj = menuStructures[currentMenu];
+
+            // Initialize DB state for the selected key if empty
+            if (!dbRecords[dbKey]) {
+                const emptyDays = [];
+                const allItemIds = [
+                    ...menuObj.checklist.before.map(i => i.id),
+                    ...menuObj.checklist.after.map(i => i.id)
+                ];
+
+                for (let d = 1; d <= 31; d++) {
+                    if (d <= daysInMonth) {
+                        const emptyChecks = {};
+                        allItemIds.forEach(id => emptyChecks[id] = false);
+                        emptyDays.push({
+                            day: d,
+                            checks: emptyChecks,
+                            checkerBefore: "",
+                            checkerAfter: "",
+                            remarks: "-"
+                        });
+                    } else {
+                        emptyDays.push(null);
+                    }
+                }
+                dbRecords[dbKey] = emptyDays;
+            }
+
+            const monthData = dbRecords[dbKey];
+
+            // 1. Render Days Column Count dynamically
+            document.getElementById("daysHeaderColspan").colSpan = daysInMonth;
+            const daysNumRow = document.getElementById("daysNumRow");
+            daysNumRow.innerHTML = "";
+            for (let d = 1; d <= daysInMonth; d++) {
+                const th = document.createElement("th");
+                th.className = "border border-slate-300 p-1 w-8 text-center text-slate-700 bg-slate-50 font-bold select-none";
+                th.textContent = d;
+                daysNumRow.appendChild(th);
+            }
+
+            // 2. Render table body dynamically based on the active Menu structure
+            const tbody = document.getElementById("matrixTableBody");
+            tbody.innerHTML = "";
+
+            // --- Render BEFORE checklist rows ---
+            if (menuObj.checklist.before.length > 0) {
+                // Section Header Row
+                const bHeader = document.createElement("tr");
+                bHeader.className = "bg-blue-50/50 font-bold text-left text-blue-900 select-none";
+                bHeader.innerHTML = `<td class="border border-slate-300 p-2" colspan="${daysInMonth + 1}"><i class="fa-solid fa-play text-[10px] mr-1.5"></i> 1) ก่อนใช้งานประจำวัน</td>`;
+                tbody.appendChild(bHeader);
+
+                menuObj.checklist.before.forEach(item => {
+                    const tr = document.createElement("tr");
+                    tr.innerHTML = `<td class="border border-slate-300 p-2 text-left text-slate-700 font-medium select-none text-[11px] leading-snug">${item.text}</td>`;
+                    
+                    for (let d = 1; d <= daysInMonth; d++) {
+                        const isChecked = monthData[d - 1] ? monthData[d - 1].checks[item.id] : false;
+                        const td = document.createElement("td");
+                        td.className = "border border-slate-300 p-0 text-center bg-white matrix-cell-check";
+                        td.innerHTML = `
+                            <input type="checkbox" 
+                                   data-day="${d}" 
+                                   data-item="${item.id}" 
+                                   class="large-cb text-blue-600 border-slate-300 rounded focus:ring-blue-500 cursor-pointer drag-checkbox"
+                                   ${isChecked ? 'checked' : ''}>
+                        `;
+                        tr.appendChild(td);
+                    }
+                    tbody.appendChild(tr);
+                });
+            }
+
+            // --- Render RECORDER BEFORE row ---
+            if (menuObj.recorders.includes("checkerBefore")) {
+                const tr = document.createElement("tr");
+                tr.className = "bg-slate-50 font-semibold";
+                const rowLabel = currentMenu === "menu2" ? "ผู้ลงบันทึกการตรวจสอบประจำวัน" : "ผู้บันทึกก่อนใช้งาน";
+                tr.innerHTML = `<td class="border border-slate-300 p-2 text-left text-blue-900 font-bold bg-slate-100 select-none">${rowLabel}</td>`;
+                
+                for (let d = 1; d <= daysInMonth; d++) {
+                    const dayObj = monthData[d - 1];
+                    const td = document.createElement("td");
+                    td.className = "border border-slate-300 p-1 text-center bg-white";
+                    td.innerHTML = `
+                        <input type="text" 
+                               placeholder="-"
+                               data-day="${d}"
+                               data-field="checkerBefore"
+                               value="${dayObj ? dayObj.checkerBefore : ''}"
+                               onchange="updateTextFieldState(this)"
+                               class="w-full text-center text-[10px] font-semibold text-slate-800 bg-transparent border-none focus:outline-none focus:ring-1 focus:ring-blue-400 p-0 rounded">
+                    `;
+                    tr.appendChild(td);
+                }
+                tbody.appendChild(tr);
+            }
+
+            // --- Render AFTER checklist rows (if any) ---
+            if (menuObj.checklist.after.length > 0) {
+                // Section Header Row
+                const aHeader = document.createElement("tr");
+                aHeader.className = "bg-indigo-50/50 font-bold text-left text-indigo-950 select-none";
+                aHeader.innerHTML = `<td class="border border-slate-300 p-2" colspan="${daysInMonth + 1}"><i class="fa-solid fa-stop text-[10px] mr-1.5"></i> 2) หลังใช้งานประจำวัน</td>`;
+                tbody.appendChild(aHeader);
+
+                menuObj.checklist.after.forEach(item => {
+                    const tr = document.createElement("tr");
+                    tr.innerHTML = `<td class="border border-slate-300 p-2 text-left text-slate-700 font-medium select-none text-[11px] leading-snug">${item.text}</td>`;
+                    
+                    for (let d = 1; d <= daysInMonth; d++) {
+                        const isChecked = monthData[d - 1] ? monthData[d - 1].checks[item.id] : false;
+                        const td = document.createElement("td");
+                        td.className = "border border-slate-300 p-0 text-center bg-white matrix-cell-check";
+                        td.innerHTML = `
+                            <input type="checkbox" 
+                                   data-day="${d}" 
+                                   data-item="${item.id}" 
+                                   class="large-cb text-indigo-600 border-slate-300 rounded focus:ring-indigo-500 cursor-pointer drag-checkbox"
+                                   ${isChecked ? 'checked' : ''}>
+                        `;
+                        tr.appendChild(td);
+                    }
+                    tbody.appendChild(tr);
+                });
+            }
+
+            // --- Render RECORDER AFTER row (if any) ---
+            if (menuObj.recorders.includes("checkerAfter")) {
+                const tr = document.createElement("tr");
+                tr.className = "bg-slate-50 font-semibold";
+                tr.innerHTML = `<td class="border border-slate-300 p-2 text-left text-blue-900 font-bold bg-slate-100 select-none">ผู้บันทึกหลังใช้งาน</td>`;
+                
+                for (let d = 1; d <= daysInMonth; d++) {
+                    const dayObj = monthData[d - 1];
+                    const td = document.createElement("td");
+                    td.className = "border border-slate-300 p-1 text-center bg-white";
+                    td.innerHTML = `
+                        <input type="text" 
+                               placeholder="-"
+                               data-day="${d}"
+                               data-field="checkerAfter"
+                               value="${dayObj ? dayObj.checkerAfter : ''}"
+                               onchange="updateTextFieldState(this)"
+                               class="w-full text-center text-[10px] font-semibold text-slate-800 bg-transparent border-none focus:outline-none focus:ring-1 focus:ring-blue-400 p-0 rounded">
+                    `;
+                    tr.appendChild(td);
+                }
+                tbody.appendChild(tr);
+            }
+
+            // --- Render REMARKS row ---
+            const rRow = document.createElement("tr");
+            rRow.className = "bg-slate-50 font-semibold";
+            rRow.innerHTML = `<td class="border border-slate-300 p-2 text-left text-slate-700 font-bold bg-slate-100 select-none">หมายเหตุ / ความผิดปกติที่ตรวจพบ</td>`;
+            for (let d = 1; d <= daysInMonth; d++) {
+                const dayObj = monthData[d - 1];
+                const td = document.createElement("td");
+                td.className = "border border-slate-300 p-1 text-center bg-white";
+                td.innerHTML = `
+                    <input type="text" 
+                           placeholder="-"
+                           data-day="${d}"
+                           data-field="remarks"
+                           value="${dayObj ? dayObj.remarks : ''}"
+                           onchange="updateTextFieldState(this)"
+                           class="w-full text-center text-[10px] text-slate-500 bg-transparent border-none focus:outline-none focus:ring-1 focus:ring-blue-400 p-0 rounded">
+                `;
+                rRow.appendChild(td);
+            }
+            tbody.appendChild(rRow);
+
+            // 4. Update Titles & Subtitles labels on the main interface
+            const currentThaiMonthName = thaiMonths[parseInt(month) - 1];
+            document.getElementById("a4HeaderTitle").textContent = menuObj.title;
+            document.getElementById("a4PeriodSubtitle").innerHTML = `ประจำเดือน... <strong>${currentThaiMonthName}</strong> ..........  พ.ศ. ......... <strong>${parseInt(year) + 543}</strong> .........`;
+            document.getElementById("a4MachineSubtitle").textContent = menuObj.submachines[currentMachine] || "";
+
+            // 5. Recalculate stats and Mini calendar statuses
+            updateDashboardWidgets(monthData, daysInMonth, menuObj);
+            renderMiniCalendarGrid(year, month, daysInMonth, monthData, menuObj);
+            
+            // Re-apply drag selection event listeners to newly generated elements
+            bindDragCheckboxEvents();
+        }
+
+        // Set up global mouseup to stop dragging anywhere
+        function setupDragSelectionEvents() {
+            document.addEventListener("mouseup", () => {
+                isMouseDown = false;
+                lastDraggedValue = null;
+            });
+        }
+
+        // Binds drag listeners to checkboxes
+        function bindDragCheckboxEvents() {
+            const checkboxes = document.querySelectorAll(".drag-checkbox");
+            checkboxes.forEach(cb => {
+                cb.addEventListener("mousedown", (e) => {
+                    isMouseDown = true;
+                    // Toggle current value
+                    cb.checked = !cb.checked;
+                    lastDraggedValue = cb.checked;
+                    triggerCheckboxChange(cb);
+                    e.preventDefault(); // Prevent text highlight
+                });
+
+                cb.addEventListener("mouseenter", () => {
+                    if (isMouseDown && lastDraggedValue !== null) {
+                        cb.checked = lastDraggedValue;
+                        triggerCheckboxChange(cb);
+                    }
+                });
+            });
+        }
+
+        // Dispatches changes to database state on drag events
+        function triggerCheckboxChange(element) {
+            const day = parseInt(element.getAttribute("data-day"));
+            const itemId = element.getAttribute("data-item");
+            const checked = element.checked;
+
+            const dbKey = `${currentMenu}_${currentMachine}_${currentYearMonth}`;
+            if (dbRecords[dbKey] && dbRecords[dbKey][day - 1]) {
+                dbRecords[dbKey][day - 1].checks[itemId] = checked;
+                
+                // Real-time calculation on statistics and mini calendar
+                const [year, month] = currentYearMonth.split('-');
+                const daysInMonth = new Date(year, month, 0).getDate();
+                const menuObj = menuStructures[currentMenu];
+                updateDashboardWidgets(dbRecords[dbKey], daysInMonth, menuObj);
+                renderMiniCalendarGrid(year, month, daysInMonth, dbRecords[dbKey], menuObj);
+            }
+        }
+
+        // Live text inputs change listener
+        function updateTextFieldState(element) {
+            const day = parseInt(element.getAttribute("data-day"));
+            const field = element.getAttribute("data-field");
+            const val = element.value.trim();
+
+            const dbKey = `${currentMenu}_${currentMachine}_${currentYearMonth}`;
+            if (dbRecords[dbKey] && dbRecords[dbKey][day - 1]) {
+                dbRecords[dbKey][day - 1][field] = val;
+                
+                // Real-time recalculation
+                const [year, month] = currentYearMonth.split('-');
+                const daysInMonth = new Date(year, month, 0).getDate();
+                const menuObj = menuStructures[currentMenu];
+                updateDashboardWidgets(dbRecords[dbKey], daysInMonth, menuObj);
+                renderMiniCalendarGrid(year, month, daysInMonth, dbRecords[dbKey], menuObj);
+            }
+        }
+
+        // Live stats counter on top metrics panel
+        function updateDashboardWidgets(monthData, daysInMonth, menuObj) {
+            let checkedCount = 0;
+            let missedCount = 0;
+
+            const allItemIds = [
+                ...menuObj.checklist.before.map(i => i.id),
+                ...menuObj.checklist.after.map(i => i.id)
+            ];
+
+            for (let d = 1; d <= daysInMonth; d++) {
+                const dayObj = monthData[d - 1];
+                if (dayObj) {
+                    const hasChecker = dayObj.checkerBefore || dayObj.checkerAfter;
+                    const hasAnyCheck = allItemIds.some(id => dayObj.checks[id] === true);
+                    
+                    if (hasChecker || hasAnyCheck) {
+                        checkedCount++;
+                    } else {
+                        missedCount++;
+                    }
+                }
+            }
+
+            document.getElementById("statChecked").textContent = `${checkedCount} / ${daysInMonth} วัน`;
+            document.getElementById("statMissed").textContent = `${missedCount} วัน`;
+
+            const percent = daysInMonth > 0 ? Math.round((checkedCount / daysInMonth) * 100) : 0;
+            document.getElementById("progressBar").style.width = `${percent}%`;
+            document.getElementById("progressText").textContent = `ดำเนินการเช็คแล้ว ${percent}%`;
+
+            // Draw Chart.js Doughnut
+            const ctx = document.getElementById("completionChart").getContext("2d");
+            if (chartInstance) chartInstance.destroy();
+            chartInstance = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['เช็คแล้ว', 'ยังไม่ได้เช็ค'],
+                    datasets: [{
+                        data: [checkedCount, missedCount],
+                        backgroundColor: ['#1d4ed8', '#f1f5f9'],
+                        borderWidth: 1,
+                        borderColor: '#cbd5e1'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '72%',
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: { enabled: false }
+                    }
+                }
+            });
+        }
+
+        // Live sidebar mini calendar statuses indicator
+        function renderMiniCalendarGrid(year, month, daysInMonth, monthData, menuObj) {
+            const grid = document.getElementById("calendarMiniGrid");
+            grid.innerHTML = "";
+
+            const firstDayIndex = new Date(year, month - 1, 1).getDay(); // Sunday=0
+            const allItemIds = [
+                ...menuObj.checklist.before.map(i => i.id),
+                ...menuObj.checklist.after.map(i => i.id)
+            ];
+
+            // Padding prefix days slots
+            for (let i = 0; i < firstDayIndex; i++) {
+                const empty = document.createElement("div");
+                empty.className = "h-6 bg-slate-50 rounded-sm opacity-40";
+                grid.appendChild(empty);
+            }
+
+            // Month days rendering
+            for (let d = 1; d <= daysInMonth; d++) {
+                const cell = document.createElement("div");
+                cell.className = "h-6 text-[9px] flex items-center justify-center font-bold rounded-md transition-all cursor-pointer select-none";
+                cell.textContent = d;
+
+                const dayObj = monthData[d - 1];
+                const hasChecker = dayObj && (dayObj.checkerBefore || dayObj.checkerAfter);
+                const hasAnyCheck = dayObj && allItemIds.some(id => dayObj.checks[id] === true);
+
+                if (hasChecker || hasAnyCheck) {
+                    cell.className += " bg-blue-600 text-white shadow-xs";
+                    cell.title = `วันที่ ${d} - ตรวจสอบบันทึกข้อมูลแล้ว`;
+                } else {
+                    cell.className += " bg-slate-200 text-slate-500 hover:bg-slate-300";
+                    cell.title = `วันที่ ${d} - ข้อมูลยังว่างอยู่`;
+                }
+
+                // Smooth scroll view focus on the matrix table's header column when clicked on sidebar mini calendar
+                cell.onclick = () => {
+                    const container = document.getElementById("matrixTableContainer");
+                    const headerRow = document.getElementById("daysNumRow");
+                    if (headerRow && headerRow.cells[d - 1]) {
+                        const targetCell = headerRow.cells[d - 1];
+                        container.scrollTo({
+                            left: targetCell.offsetLeft - (container.offsetWidth / 2),
+                            behavior: 'smooth'
+                        });
+                        targetCell.classList.add("bg-amber-300");
+                        setTimeout(() => targetCell.classList.remove("bg-amber-300"), 1500);
+                    }
+                };
+
+                grid.appendChild(cell);
+            }
+        }
+
+        // Highlight cells or text based on recorder name filter
+        function highlightRecorderName() {
+            const q = document.getElementById("filterRecorder").value.toLowerCase().trim();
+            const textInputs = document.querySelectorAll("#matrixTable tbody input[type='text']");
+            
+            textInputs.forEach(input => {
+                const val = input.value.toLowerCase();
+                const parentTd = input.parentElement;
+                
+                // Highlight orange when matching search input
+                if (q !== "" && val.includes(q)) {
+                    parentTd.style.backgroundColor = "#fed7aa"; // Highlight Orange
+                } else {
+                    parentTd.style.backgroundColor = ""; // Reset
+                }
+            });
+        }
+
+        // Fast select/fill complete days in the active working sheet view
+        function quickFillAllActiveMonth() {
+            const dbKey = `${currentMenu}_${currentMachine}_${currentYearMonth}`;
+            if (!dbRecords[dbKey]) return;
+
+            const dayPrompt = prompt("ระบุวันที่ต้องการกรอกครบถ้วนทั้งหมด (ใส่ตัวเลข 1-31 หรือ 'all' เพื่อบันทึกทุกวัน):", "1");
+            if (!dayPrompt) return;
+
+            const [year, month] = currentYearMonth.split('-');
+            const daysInMonth = new Date(year, month, 0).getDate();
+            const menuObj = menuStructures[currentMenu];
+            const allItemIds = [
+                ...menuObj.checklist.before.map(i => i.id),
+                ...menuObj.checklist.after.map(i => i.id)
+            ];
+
+            const defaultChecker = prompt("ระบุชื่อผู้บันทึกความสมบูรณ์:", "เจ้าหน้าที่เวร");
+            if (!defaultChecker) return;
+
+            if (dayPrompt.toLowerCase() === 'all') {
+                for (let d = 1; d <= daysInMonth; d++) {
+                    allItemIds.forEach(id => {
+                        dbRecords[dbKey][d - 1].checks[id] = true;
+                    });
+                    if (menuObj.recorders.includes("checkerBefore")) dbRecords[dbKey][d - 1].checkerBefore = defaultChecker;
+                    if (menuObj.recorders.includes("checkerAfter")) dbRecords[dbKey][d - 1].checkerAfter = defaultChecker;
+                }
+                showToast("บันทึกการเลือกติ๊กถูกปกติทุกวันของเดือนนี้สำเร็จ!");
+            } else {
+                const dayNum = parseInt(dayPrompt);
+                if (dayNum >= 1 && dayNum <= daysInMonth) {
+                    allItemIds.forEach(id => {
+                        dbRecords[dbKey][dayNum - 1].checks[id] = true;
+                    });
+                    if (menuObj.recorders.includes("checkerBefore")) dbRecords[dbKey][dayNum - 1].checkerBefore = defaultChecker;
+                    if (menuObj.recorders.includes("checkerAfter")) dbRecords[dbKey][dayNum - 1].checkerAfter = defaultChecker;
+                    showToast(`กรอกบันทึกข้อมูลวันที่ ${dayNum} สำเร็จเรียบร้อย`);
+                } else {
+                    alert("กรุณาระบุเลขวันที่ให้ถูกต้อง");
+                }
+            }
+
+            renderSheetMatrix();
+        }
+
+        // Save callback (GAS compatible integration ready)
+        function saveAllMatrixData() {
+            showToast("กำลังส่งข้อมูลบันทึก QC ไปยังเซิร์ฟเวอร์ระบบ Google Sheets...");
+            
+            if (typeof google !== 'undefined' && google.script && google.script.run) {
+                const payload = {
+                    menu: currentMenu,
+                    machine: currentMachine,
+                    yearMonth: currentYearMonth,
+                    data: dbRecords[`${currentMenu}_${currentMachine}_${currentYearMonth}`]
+                };
+                google.script.run
+                    .withSuccessHandler((res) => {
+                        showToast("อัปเดตและบันทึกประวัติสำเร็จบน Google Sheets คลาวด์เสร็จสมบูรณ์!");
+                    })
+                    .withFailureHandler((err) => {
+                        alert("บันทึกข้อมูลขัดข้อง: " + err);
+                    })
+                    .saveRecordToGoogleSheets(payload);
+            } else {
+                setTimeout(() => {
+                    showToast("บันทึกตารางลงหน่วยความจำชั่วคราวเสร็จสมบูรณ์!");
+                }, 800);
+            }
+        }
+
+        // --- EXPORT TO EXCEL SYSTEM ---
+        function exportToExcelMatrix() {
+            const [year, month] = currentYearMonth.split('-');
+            const daysInMonth = new Date(year, month, 0).getDate();
+            const dbKey = `${currentMenu}_${currentMachine}_${currentYearMonth}`;
+            const monthData = dbRecords[dbKey];
+
+            if (!monthData) return alert("ไม่มีข้อมูลที่สามารถส่งออกได้ในขณะนี้");
+
+            const matrixAoA = [];
+            const menuObj = menuStructures[currentMenu];
+            const machineTitle = menuObj.submachines[currentMachine] || "";
+            const monthName = thaiMonths[parseInt(month) - 1];
+            const yearBE = parseInt(year) + 543;
+
+            // Page Header Lines in sheet
+            matrixAoA.push(["", menuObj.title]);
+            matrixAoA.push(["", `รายการสำหรับ: ${machineTitle}`]);
+            matrixAoA.push(["", `ประจำเดือน ${monthName} พ.ศ. ${yearBE}`]);
+            matrixAoA.push([]);
+
+            // Column row
+            const colHeaders = ["ลำดับ", "รายการบำรุงรักษา / รายการตรวจสอบ"];
+            for (let d = 1; d <= daysInMonth; d++) {
+                colHeaders.push(d);
+            }
+            matrixAoA.push(colHeaders);
+
+            // Render Checklist before values
+            if (menuObj.checklist.before.length > 0) {
+                matrixAoA.push(["", "ก่อนใช้งานประจำวัน"]);
+                menuObj.checklist.before.forEach((item, idx) => {
+                    const row = [idx + 1, item.text.replace(/^\d+\.\d+\.\s*/, "").replace(/^\d+\.\s*/, "")];
+                    for (let d = 1; d <= daysInMonth; d++) {
+                        row.push(monthData[d - 1].checks[item.id] ? "/" : "");
+                    }
+                    matrixAoA.push(row);
+                });
+            }
+
+            // Recorder before
+            if (menuObj.recorders.includes("checkerBefore")) {
+                const label = currentMenu === "menu2" ? "ผู้ลงบันทึกการตรวจสอบ" : "ผู้บันทึกก่อนใช้งาน";
+                const row = ["", label];
+                for (let d = 1; d <= daysInMonth; d++) {
+                    row.push(monthData[d - 1].checkerBefore || "");
+                }
+                matrixAoA.push(row);
+            }
+
+            // Render Checklist after values
+            if (menuObj.checklist.after.length > 0) {
+                matrixAoA.push(["", "หลังใช้งานประจำวัน"]);
+                menuObj.checklist.after.forEach((item, idx) => {
+                    const row = [idx + 1, item.text.replace(/^\d+\.\d+\.\s*/, "")];
+                    for (let d = 1; d <= daysInMonth; d++) {
+                        row.push(monthData[d - 1].checks[item.id] ? "/" : "");
+                    }
+                    matrixAoA.push(row);
+                });
+            }
+
+            // Recorder after
+            if (menuObj.recorders.includes("checkerAfter")) {
+                const row = ["", "ผู้บันทึกหลังใช้งาน"];
+                for (let d = 1; d <= daysInMonth; d++) {
+                    row.push(monthData[d - 1].checkerAfter || "");
+                }
+                matrixAoA.push(row);
+            }
+
+            // Remarks
+            const remarksRow = ["", "หมายเหตุ"];
+            for (let d = 1; d <= daysInMonth; d++) {
+                remarksRow.push(monthData[d - 1].remarks || "-");
+            }
+            matrixAoA.push(remarksRow);
+
+            // Write out using XLSX SheetJS library
+            const ws = XLSX.utils.aoa_to_sheet(matrixAoA);
+            const wb = XLSX.utils.book_new();
+
+            const wsCols = [{ wch: 6 }, { wch: 45 }];
+            for (let i = 1; i <= daysInMonth; i++) wsCols.push({ wch: 5 });
+            ws['!cols'] = wsCols;
+
+            XLSX.utils.book_append_sheet(wb, ws, "ตารางบำรุงรักษา");
+            const finalFilename = `ตารางบำรุงรักษา_${currentMenu}_${currentMachine}_${monthName}_${yearBE}.xlsx`;
+            XLSX.writeFile(wb, finalFilename);
+
+            showToast("ส่งออกตาราง Excel สำเร็จ!");
+        }
+
+        // --- SHEETJS MATRIX IMPORT SYSTEM ---
+        function handleFileImport(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (evt) => {
+                try {
+                    const data = new Uint8Array(evt.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const sheetName = workbook.SheetNames[0];
+                    const matrixData = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], { header: 1 });
+                    
+                    processExcelImport(matrixData, file.name);
+                } catch (err) {
+                    alert("พบความขัดข้องในการโหลดข้อมูลไฟล์: " + err.message);
+                }
+                e.target.value = ""; // Clear input
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        // Intelligently parses import sheets based on active layouts
+        function processExcelImport(matrix, filename) {
+            if (matrix.length < 5) return alert("รูปแบบตาราง Excel ไม่ถูกต้องหรือสั้นเกินไป");
+
+            // 1. Automatic Category Menu Detection based on contents of filename or rows
+            let detectedMenu = "menu1";
+            let detectedMachine = "new_bldg";
+            let monthIndex = 0;
+            let yearFull = new Date().getFullYear();
+
+            // Check filename or header row
+            const fileTextLower = filename.toLowerCase();
+            if (fileTextLower.includes("bell") || fileTextLower.includes("กริ่ง") || fileTextLower.includes("menu2")) {
+                detectedMenu = "menu2";
+                detectedMachine = "emergency_bell";
+            } else if (fileTextLower.includes("portable") || fileTextLower.includes("menu3") || fileTextLower.includes("topaz")) {
+                detectedMenu = "menu3";
+                detectedMachine = fileTextLower.includes("old") || fileTextLower.includes("ตึกเก่า") ? "portable_old" : "portable_new";
+            } else {
+                detectedMenu = "menu1";
+                detectedMachine = fileTextLower.includes("old") || fileTextLower.includes("ตึกเก่า") ? "old_bldg" : "new_bldg";
+            }
+
+            // Detect Month and Year from first 6 rows
+            for (let r = 0; r < 6; r++) {
+                const rowText = (matrix[r] || []).join(" ");
+                if (rowText.includes("ประจำเดือน")) {
+                    thaiMonths.forEach((mth, i) => {
+                        if (rowText.includes(mth)) monthIndex = i;
+                    });
+                    const yrMatch = rowText.match(/25\d{2}/);
+                    if (yrMatch) yearFull = parseInt(yrMatch[0]) - 543;
+                }
+                if (rowText.includes("กริ่งฉุกเฉิน")) {
+                    detectedMenu = "menu2";
+                    detectedMachine = "emergency_bell";
+                }
+                if (rowText.includes("Portable")) {
+                    detectedMenu = "menu3";
+                    if (rowText.includes("TOPAZ") || rowText.includes("ตึกใหม่")) detectedMachine = "portable_new";
+                    if (rowText.includes("เก่า") || rowText.includes("Art")) detectedMachine = "portable_old";
+                }
+            }
+
+            const targetYmStr = `${yearFull}-${String(monthIndex + 1).padStart(2, '0')}`;
+            const daysInMonth = new Date(yearFull, monthIndex + 1, 0).getDate();
+            const menuObj = menuStructures[detectedMenu];
+            const allItemIds = [
+                ...menuObj.checklist.before.map(i => i.id),
+                ...menuObj.checklist.after.map(i => i.id)
+            ];
+
+            // Locate Day column headers row index 1-31
+            let headerIdx = -1;
+            for (let r = 0; r < 10; r++) {
+                const row = matrix[r] || [];
+                if (row.includes("รายการบำรุงรักษา") || row.includes(1) || row.includes("ลำดับ") || row.includes("รายการตรวจสอบ")) {
+                    headerIdx = r;
+                    break;
+                }
+            }
+            if (headerIdx === -1) return alert("ไม่พบแถวหมายเลขวันที่ 1-31 ในไฟล์นำเข้า");
+
+            const colIndexToDayNum = {};
+            const headerRow = matrix[headerIdx];
+            for (let c = 0; c < headerRow.length; c++) {
+                const val = parseInt(headerRow[c]);
+                if (val >= 1 && val <= 31) {
+                    colIndexToDayNum[c] = val;
+                }
+            }
+
+            // Create base list container
+            const monthDaysList = [];
+            for (let d = 1; d <= 31; d++) {
+                if (d <= daysInMonth) {
+                    const checks = {};
+                    allItemIds.forEach(id => checks[id] = false);
+                    monthDaysList.push({
+                        day: d,
+                        checks: checks,
+                        checkerBefore: "",
+                        checkerAfter: "",
+                        remarks: "-"
+                    });
+                } else {
+                    monthDaysList.push(null);
+                }
+            }
+
+            // Parse cells rows values
+            for (let r = headerIdx + 1; r < matrix.length; r++) {
+                const row = matrix[r] || [];
+                const label = (row[1] || "").toString().trim();
+                const codeNo = (row[0] || "").toString().trim();
+
+                let itemId = null;
+                if (codeNo && !isNaN(parseInt(codeNo))) {
+                    const isBeforeSection = r < matrix.findIndex(rx => (rx[1] || "").includes("หลังใช้งานประจำวัน") || (rx[1] || "").includes("หลังใช้งาน"));
+                    
+                    if (detectedMenu === "menu1") {
+                        itemId = isBeforeSection ? `1.${codeNo}` : `2.${codeNo}`;
+                    } else if (detectedMenu === "menu2") {
+                        itemId = isBeforeSection ? `r1.1` : `r2.1`; // Custom mapping
+                        if (idx === 1) itemId = isBeforeSection ? `b1.1` : `b2.1`;
+                    } else if (detectedMenu === "menu3") {
+                        itemId = `p${codeNo}`;
+                    }
+                }
+
+                // If Menu 2 specific checklist mapping override
+                if (detectedMenu === "menu2") {
+                    if (label.includes("ตัวรับสัญญาณ") && label.includes("ห้องเปลี่ยนเสื้อผ้า 1")) itemId = "r1.1";
+                    else if (label.includes("กริ่ง") && label.includes("ห้องเปลี่ยนเสื้อผ้า 1")) itemId = "b1.1";
+                    else if (label.includes("ตัวรับสัญญาณ") && label.includes("ห้องเปลี่ยนเสื้อผ้า 2")) itemId = "r2.1";
+                    else if (label.includes("กริ่ง") && label.includes("ห้องเปลี่ยนเสื้อผ้า 2")) itemId = "b2.1";
+                }
+
+                // Apply checklist checks
+                if (itemId && allItemIds.includes(itemId)) {
+                    Object.keys(colIndexToDayNum).forEach(colIdx => {
+                        const dayNum = colIndexToDayNum[colIdx];
+                        if (dayNum <= daysInMonth) {
+                            const val = (row[colIdx] || "").toString().trim();
+                            monthDaysList[dayNum - 1].checks[itemId] = (val === "/" || val.toUpperCase() === "TRUE" || val === "1");
+                        }
+                    });
+                }
+
+                // Record Before values
+                if (label.includes("ผู้บันทึกก่อนใช้งาน") || label.includes("ผู้ลงบันทึกการตรวจสอบ")) {
+                    Object.keys(colIndexToDayNum).forEach(colIdx => {
+                        const dayNum = colIndexToDayNum[colIdx];
+                        if (dayNum <= daysInMonth) {
+                            const val = (row[colIdx] || "").toString().trim();
+                            if (val && val !== "/") {
+                                monthDaysList[dayNum - 1].checkerBefore = val;
+                            }
+                        }
+                    });
+                }
+
+                // Record After values
+                if (label.includes("ผู้บันทึกหลังใช้งาน")) {
+                    Object.keys(colIndexToDayNum).forEach(colIdx => {
+                        const dayNum = colIndexToDayNum[colIdx];
+                        if (dayNum <= daysInMonth) {
+                            const val = (row[colIdx] || "").toString().trim();
+                            if (val && val !== "/") {
+                                monthDaysList[dayNum - 1].checkerAfter = val;
+                            }
+                        }
+                    });
+                }
+
+                // Remarks values
+                if (codeNo.includes("หมายเหตุ") || label.includes("หมายเหตุ")) {
+                    Object.keys(colIndexToDayNum).forEach(colIdx => {
+                        const dayNum = colIndexToDayNum[colIdx];
+                        if (dayNum <= daysInMonth) {
+                            const val = (row[colIdx] || "").toString().trim();
+                            if (val && val !== "") {
+                                monthDaysList[dayNum - 1].remarks = val;
+                            }
+                        }
+                    });
+                }
+            }
+
+            // Sync States and Save
+            const dbKey = `${detectedMenu}_${detectedMachine}_${targetYmStr}`;
+            dbRecords[dbKey] = monthDaysList;
+
+            currentYearMonth = targetYmStr;
+            updateMonthDropdownList(targetYmStr);
+            document.getElementById("filterMonth").value = targetYmStr;
+
+            switchMainMenu(detectedMenu);
+            changeMachineView(detectedMachine);
+            
+            showToast(`นำเข้าสำเร็จเรียบร้อย! หมวดหมู่: ${menuObj.title}`);
+        }
+
+        function updateMonthDropdownList(newYm) {
+            const select = document.getElementById("filterMonth");
+            const existingVals = Array.from(select.options).map(o => o.value);
+            if (!existingVals.includes(newYm)) {
+                const [y, m] = newYm.split('-');
+                const text = `${thaiMonths[parseInt(m) - 1]} ${parseInt(y) + 543}`;
+                const opt = document.createElement("option");
+                opt.value = newYm;
+                opt.textContent = text;
+                select.insertBefore(opt, select.firstChild);
+            }
+        }
+
+        // Notification system toast message helper
+        function showToast(msg) {
+            const toast = document.getElementById("toast");
+            document.getElementById("toastMsg").textContent = msg;
+            toast.classList.remove("translate-y-12", "opacity-0", "pointer-events-none");
+            setTimeout(() => {
+                toast.classList.add("translate-y-12", "opacity-0", "pointer-events-none");
+            }, 3500);
+        }
+    </script>
+</body>
+</html>
